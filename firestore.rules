@@ -1,0 +1,18 @@
+rules_version = '2';
+// Visitors may only create waitlist records. Read them in the Firebase console.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function str(v, max) { return v is string && v.size() > 0 && v.size() <= max; }
+    match /waitlist/{id} {
+      allow create: if request.resource.data.keys().hasOnly(['email','role','closing','tester','source','createdAt'])
+        && request.resource.data.keys().hasAll(['email','role','source','createdAt'])
+        && str(request.resource.data.email, 254)
+        && request.resource.data.email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$')
+        && str(request.resource.data.role, 60)
+        && (!('closing' in request.resource.data) || request.resource.data.closing in ['Yes','No','Not sure'])
+        && (!('tester' in request.resource.data) || request.resource.data.tester is bool)
+        && str(request.resource.data.source, 50)
+        && request.resource.data.createdAt is timestamp;
+    }
+  }
+}
